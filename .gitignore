@@ -1,0 +1,14 @@
+.pio/
+.vscode/
+compile_commands.json
+include/secrets.h
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.bin
+*.elf
