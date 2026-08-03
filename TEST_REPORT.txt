@@ -1,0 +1,32 @@
+KIỂM TRA ĐÃ THỰC HIỆN
+=====================
+
+- JavaScript: node --check thành công.
+- HTML: không có ID trùng; tất cả ID tĩnh được JavaScript sử dụng đều tồn tại.
+- Script tools/embed_web.py: chạy thành công, tạo include/web_assets.h.
+- Bộ phân loại: kiểm thử trạng thái SAFE -> STRONG -> DANGER -> STRONG thành công.
+- Cấu trúc PlatformIO: main.cpp/.cpp trong src, header trong include.
+
+XÁC NHẬN PLATFORMIO
+===================
+
+- Đã build bằng môi trường p8_full_integration và toolchain ESP32 của PlatformIO.
+- Các dependency được quản lý trong platformio.ini.
+- Build cuối: SUCCESS.
+- RAM: 48.320 / 327.680 byte (14,7%).
+- Flash: 946.625 / 1.310.720 byte (72,2%).
+
+MA TRẬN PHASE P1-P8
+===================
+
+- p1_hardware_check:      BUILD SUCCESS
+- p2_sensor_verification: BUILD SUCCESS
+- p3_encoder_rpm:         BUILD SUCCESS
+- p4_dsp_features:        BUILD SUCCESS
+- p5_classifier:          BUILD SUCCESS
+- p6_mqtt:                BUILD SUCCESS
+- p7_web_dashboard:       BUILD SUCCESS
+- p8_full_integration:    BUILD SUCCESS
+
+Lưu ý: BUILD SUCCESS không thay thế smoke test trên bo. P1-P7 cần nạp tuần tự
+và lưu marker SMOKE,Pn,PASS. P8 cần soak test end-to-end tối thiểu 2 giờ.

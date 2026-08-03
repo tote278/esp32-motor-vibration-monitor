@@ -1,0 +1,17 @@
+PlatformIO tự cài các thư viện sau từ `lib_deps` trong platformio.ini:
+
+1. Adafruit MPU6050
+2. Adafruit Unified Sensor
+3. Adafruit BusIO
+4. ArduinoJson — Benoit Blanchon
+5. WebSockets — Markus Sattler (Links2004)
+6. PubSubClient — Nick O'Leary
+
+Thư viện có sẵn trong ESP32 Arduino Core:
+- WiFi
+- WebServer
+- DNSServer
+- Preferences
+- Wire
+
+Không cần cài thủ công bằng Arduino Library Manager.
