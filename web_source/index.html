@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <title>Giám sát rung động motor</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M8 17h6l3-7h14l3 7h6v22H8z"/><circle cx="24" cy="28" r="8"/><path d="M4 24h4M40 24h4M24 4v6"/></svg>
+        </div>
+        <div class="brand-copy">
+          <strong>Motor Insight</strong>
+          <span>ESP32 · I²C Monitoring</span>
+        </div>
+        <button class="icon-button sidebar-close" id="sidebarClose" aria-label="Đóng menu">×</button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-page="overview">
+          <span class="nav-icon">◫</span><span>Tổng quan</span>
+        </button>
+        <button class="nav-item" data-page="realtime">
+          <span class="nav-icon">⌁</span><span>Dữ liệu realtime</span>
+        </button>
+        <button class="nav-item" data-page="history">
+          <span class="nav-icon">◷</span><span>Lịch sử dữ liệu</span>
+        </button>
+        <button class="nav-item" data-page="alerts">
+          <span class="nav-icon">△</span><span>Cảnh báo</span><span class="nav-badge hidden" id="alertBadge">0</span>
+        </button>
+        <button class="nav-item" data-page="network">
+          <span class="nav-icon">⌘</span><span>Giám sát mạng</span>
+        </button>
+        <button class="nav-item" data-page="config">
+          <span class="nav-icon">⚙</span><span>Cấu hình</span>
+        </button>
+        <button class="nav-item" data-page="about">
+          <span class="nav-icon">i</span><span>Thông tin đề tài</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-status">
+          <span class="status-dot offline" id="sideStatusDot"></span>
+          <div>
+            <strong id="sideStatusText">Đang kết nối</strong>
+            <span id="sideStatusDetail">WebSocket chưa sẵn sàng</span>
+          </div>
+        </div>
+        <span class="firmware-label" id="firmwareLabel">Firmware --</span>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-button" id="menuButton" aria-label="Mở menu">☰</button>
+          <div class="page-heading">
+            <h1 id="pageTitle">Tổng quan hệ thống</h1>
+            <p>Hệ thống giám sát rung động motor sử dụng ESP32 và giao tiếp I²C</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="connection-pill" id="espPill"><span class="status-dot offline"></span><span>ESP32</span><strong id="espPillText">OFFLINE</strong></div>
+          <div class="connection-pill optional-pill" id="wsPill"><span class="status-dot offline"></span><span>WebSocket</span><strong id="wsPillText">OFFLINE</strong></div>
+          <button class="icon-button" id="themeToggle" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng/tối">☾</button>
+        </div>
+      </header>
+
+      <main class="content-scroll" id="contentScroll">
+        <section class="page active" id="page-overview" data-title="Tổng quan hệ thống">
+          <div class="status-hero state-offline" id="statusHero">
+            <div class="status-hero-main">
+              <div class="eyebrow">TRẠNG THÁI MOTOR</div>
+              <div class="hero-state-row">
+                <span class="hero-state-icon" id="heroStateIcon">×</span>
+                <div>
+                  <h2 id="heroState">MẤT KẾT NỐI</h2>
+                  <p id="heroReason">Đang chờ dữ liệu từ ESP32.</p>
+                </div>
+              </div>
+            </div>
+            <div class="hero-recommendation">
+              <span class="recommendation-label">Khuyến nghị vận hành</span>
+              <strong id="heroRecommendation">Kiểm tra kết nối Wi-Fi và mở lại dashboard.</strong>
+              <span id="lastUpdateText">Chưa có dữ liệu</span>
+            </div>
+          </div>
+
+          <div class="metric-grid metric-grid-primary">
+            <article class="metric-card accent-blue">
+              <div class="metric-head"><span>RPM hiện tại</span><span class="metric-icon">↻</span></div>
+              <div class="metric-value"><strong id="rpmValue">--</strong><span>RPM</span></div>
+              <div class="metric-foot"><span>Ngưỡng nguy hiểm</span><strong id="rpmDangerHint">500 RPM</strong></div>
+            </article>
+            <article class="metric-card accent-violet">
+              <div class="metric-head"><span>RMS tổng</span><span class="metric-icon">∿</span></div>
+              <div class="metric-value"><strong id="rmsTotalValue">--</strong><span>m/s²</span></div>
+              <div class="metric-foot"><span>Ngưỡng nguy hiểm</span><strong id="rmsDangerHint">11,2 m/s²</strong></div>
+            </article>
+            <article class="metric-card accent-cyan">
+              <div class="metric-head"><span>Sức khỏe mô hình</span><span class="metric-icon">♥</span></div>
+              <div class="health-ring-wrap">
+                <div class="health-ring" id="healthRing"><span id="healthScore">--</span><small>%</small></div>
+                <div class="health-copy"><strong id="healthLabel">Chưa có dữ liệu</strong><span>Điểm tham khảo theo ngưỡng đã hiệu chuẩn</span></div>
+              </div>
+            </article>
+            <article class="metric-card accent-green">
+              <div class="metric-head"><span>Kết nối cục bộ</span><span class="metric-icon">⌁</span></div>
+              <div class="network-summary"><strong id="wifiClientValue">--</strong><span>thiết bị Wi-Fi</span></div>
+              <div class="metric-foot"><span>WebSocket</span><strong id="wsClientValue">-- client</strong></div>
+            </article>
+          </div>
+
+          <div class="metric-grid metric-grid-secondary">
+            <article class="compact-card"><span>RMS X</span><strong id="rmsXValue">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>RMS Y</span><strong id="rmsYValue">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>RMS Z</span><strong id="rmsZValue">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>P2P cực đại</span><strong id="p2pMaxValue">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>Tần số lấy mẫu</span><strong id="sampleRateValue">--</strong><small>Hz</small></article>
+            <article class="compact-card"><span>Nhiệt độ MPU6050</span><strong id="mpuTempValue">--</strong><small>°C</small></article>
+          </div>
+
+          <div class="chart-grid two-columns">
+            <article class="panel chart-panel">
+              <div class="panel-head">
+                <div><span class="eyebrow">REALTIME</span><h3>RPM theo thời gian</h3></div>
+                <div class="panel-actions"><span class="live-chip"><span></span>LIVE</span></div>
+              </div>
+              <div class="chart-wrap"><canvas id="rpmChart"></canvas><div class="chart-tooltip" id="rpmTooltip"></div></div>
+              <div class="chart-legend"><span><i class="legend-line blue"></i>RPM</span><span><i class="legend-dash orange"></i>325</span><span><i class="legend-dash red"></i>500</span></div>
+            </article>
+
+            <article class="panel chart-panel">
+              <div class="panel-head">
+                <div><span class="eyebrow">REALTIME</span><h3>RMS tổng theo thời gian</h3></div>
+                <div class="panel-actions"><span class="live-chip"><span></span>LIVE</span></div>
+              </div>
+              <div class="chart-wrap"><canvas id="rmsChart"></canvas><div class="chart-tooltip" id="rmsTooltip"></div></div>
+              <div class="chart-legend"><span><i class="legend-line violet"></i>RMS tổng</span><span><i class="legend-dash orange"></i>2,6</span><span><i class="legend-dash red"></i>11,2</span></div>
+            </article>
+          </div>
+
+          <article class="panel system-strip">
+            <div><span>Device ID</span><strong id="deviceIdValue">ESP32-MOTOR-01</strong></div>
+            <div><span>Địa chỉ dashboard</span><strong>192.168.4.1</strong></div>
+            <div><span>Uptime</span><strong id="uptimeValue">--</strong></div>
+            <div><span>Free Heap</span><strong id="heapValue">--</strong></div>
+            <div><span>Sequence</span><strong id="sequenceValue">--</strong></div>
+          </article>
+        </section>
+
+        <section class="page" id="page-realtime" data-title="Dữ liệu realtime">
+          <div class="page-toolbar">
+            <div>
+              <span class="eyebrow">PHÂN TÍCH TÍN HIỆU</span>
+              <h2>Dữ liệu realtime</h2>
+              <p>Theo dõi đồng thời RPM, RMS tổng và ba trục cảm biến.</p>
+            </div>
+            <div class="toolbar-controls">
+              <label>Khoảng hiển thị
+                <select id="rangeSelect"><option value="30">30 giây</option><option value="60" selected>1 phút</option><option value="300">5 phút</option></select>
+              </label>
+              <button class="button secondary" id="pauseCharts">Ⅱ Tạm dừng biểu đồ</button>
+              <button class="button" id="exportRealtime">Xuất CSV</button>
+            </div>
+          </div>
+
+          <div class="chart-grid one-column">
+            <article class="panel chart-panel large-chart">
+              <div class="panel-head"><div><span class="eyebrow">TỐC ĐỘ</span><h3>RPM và vùng ngưỡng</h3></div><span class="panel-note">Cập nhật mỗi cửa sổ ~1 giây</span></div>
+              <div class="chart-wrap"><canvas id="rpmLargeChart"></canvas><div class="chart-tooltip" id="rpmLargeTooltip"></div></div>
+            </article>
+            <article class="panel chart-panel large-chart">
+              <div class="panel-head"><div><span class="eyebrow">ĐỘ RUNG</span><h3>RMS tổng</h3></div><span class="panel-note">Loại bỏ thành phần DC/gravity theo từng cửa sổ</span></div>
+              <div class="chart-wrap"><canvas id="rmsLargeChart"></canvas><div class="chart-tooltip" id="rmsLargeTooltip"></div></div>
+            </article>
+            <article class="panel chart-panel large-chart">
+              <div class="panel-head">
+                <div><span class="eyebrow">TRỤC CẢM BIẾN</span><h3>RMS X / Y / Z</h3></div>
+                <div class="signal-toggles">
+                  <label><input type="checkbox" data-series="x" checked><span class="toggle-dot x"></span>X</label>
+                  <label><input type="checkbox" data-series="y" checked><span class="toggle-dot y"></span>Y</label>
+                  <label><input type="checkbox" data-series="z" checked><span class="toggle-dot z"></span>Z</label>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="axisChart"></canvas><div class="chart-tooltip" id="axisTooltip"></div></div>
+            </article>
+          </div>
+
+          <div class="metric-grid metric-grid-secondary realtime-details">
+            <article class="compact-card"><span>P2P X</span><strong id="detailP2pX">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>P2P Y</span><strong id="detailP2pY">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>P2P Z</span><strong id="detailP2pZ">--</strong><small>m/s²</small></article>
+            <article class="compact-card"><span>Chiều encoder</span><strong id="detailDirection">--</strong><small>-1 / 0 / +1</small></article>
+            <article class="compact-card"><span>Số mẫu cửa sổ</span><strong id="detailSampleCount">--</strong><small>mẫu</small></article>
+            <article class="compact-card"><span>Mẫu trễ/bỏ lỡ</span><strong id="detailMissed">--</strong><small>mẫu</small></article>
+            <article class="compact-card"><span>Độ dài cửa sổ</span><strong id="detailWindowMs">--</strong><small>ms</small></article>
+            <article class="compact-card"><span>Địa chỉ cảm biến</span><strong id="detailSensorAddress">--</strong><small>I²C</small></article>
+          </div>
+
+          <article class="panel fft-placeholder">
+            <div class="fft-icon">FFT</div>
+            <div><h3>Phổ tần số chưa được bật</h3><p>Firmware hiện gửi các đặc trưng RMS và P2P theo cửa sổ, không gửi waveform thô hoặc FFT bins. Vì vậy dashboard không tạo phổ giả. Có thể bổ sung chế độ raw/FFT ở giai đoạn mở rộng.</p></div>
+          </article>
+        </section>
+
+        <section class="page" id="page-history" data-title="Lịch sử dữ liệu SQL">
+          <div class="page-toolbar">
+            <div>
+              <div class="history-title-row"><span class="eyebrow">SQL HISTORY</span><span class="history-source-badge session" id="historySourceBadge">SESSION</span></div>
+              <h2>Lịch sử dữ liệu motor</h2>
+              <p id="historySourceDescription">Đang dùng lịch sử phiên trong trình duyệt. Nhấn “Đồng bộ SQL” để tải tối đa 1.000 bản ghi từ Node-RED.</p>
+            </div>
+            <div class="toolbar-controls">
+              <button class="button secondary" id="useSessionHistory">Dữ liệu phiên</button>
+              <button class="button secondary" id="refreshSqlHistory">Đồng bộ SQL</button>
+              <button class="button" id="exportHistory">Xuất CSV</button>
+            </div>
+          </div>
+
+          <div class="history-sync-line">
+            <span class="status-dot warning" id="historyApiDot"></span>
+            <strong id="historyApiStatus">Chưa đồng bộ SQL</strong>
+            <span id="historySyncText">API: 192.168.4.2:1880 · Giới hạn 1.000 bản ghi</span>
+          </div>
+
+          <div class="summary-grid">
+            <article><span>Số mẫu</span><strong id="historyCount">0</strong></article>
+            <article><span>RPM trung bình</span><strong id="historyRpmMean">--</strong></article>
+            <article><span>RMS trung bình</span><strong id="historyRmsMean">--</strong></article>
+            <article><span>RMS lớn nhất</span><strong id="historyRmsMax">--</strong></article>
+            <article><span>Độ lệch chuẩn RMS</span><strong id="historyRmsStd">--</strong></article>
+          </div>
+
+          <article class="panel table-panel">
+            <div class="panel-head">
+              <div><h3>Dữ liệu gần nhất</h3><p>Hiển thị tối đa 1.000 bản ghi. Dữ liệu SQL được tải từ laptop; nếu API offline hệ thống tự dùng lịch sử phiên.</p></div>
+              <label class="filter-control">Lọc trạng thái
+                <select id="historyStateFilter"><option value="ALL">Tất cả</option><option value="STOPPED">Dừng</option><option value="SAFE">An toàn</option><option value="STRONG">Rung mạnh</option><option value="DANGER">Nguy hiểm</option></select>
+              </label>
+            </div>
+            <div class="table-scroll history-table-scroll">
+              <table>
+                <thead><tr><th>Thời gian</th><th>Sequence</th><th>RPM</th><th>RMS X</th><th>RMS Y</th><th>RMS Z</th><th>RMS tổng</th><th>P2P max</th><th>Trạng thái</th></tr></thead>
+                <tbody id="historyTableBody"><tr class="empty-row"><td colspan="9">Chưa có dữ liệu lịch sử.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="page" id="page-alerts" data-title="Cảnh báo và sự kiện">
+          <div class="page-toolbar">
+            <div><span class="eyebrow">ALARM MANAGEMENT</span><h2>Cảnh báo và sự kiện</h2><p>Cảnh báo được tạo khi chuyển trạng thái, mất kết nối hoặc phục hồi kết nối.</p></div>
+            <div class="toolbar-controls"><button class="button secondary" id="clearAlerts">Xóa cảnh báo</button></div>
+          </div>
+          <div class="summary-grid alerts-summary">
+            <article><span>Chưa xác nhận</span><strong id="unackedCount">0</strong></article>
+            <article><span>Critical</span><strong id="criticalCount">0</strong></article>
+            <article><span>Warning</span><strong id="warningCount">0</strong></article>
+            <article><span>Sự kiện kết nối</span><strong id="connectionEventCount">0</strong></article>
+          </div>
+          <article class="panel table-panel">
+            <div class="panel-head"><div><h3>Nhật ký cảnh báo</h3><p>Tối đa 200 sự kiện gần nhất được giữ trong trình duyệt.</p></div></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>ID</th><th>Thời điểm</th><th>Mức độ</th><th>Sự kiện</th><th>RPM</th><th>RMS tổng</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+                <tbody id="alertsTableBody"><tr class="empty-row"><td colspan="9">Chưa có cảnh báo.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="page" id="page-network" data-title="Giám sát mạng công nghiệp">
+          <div class="page-toolbar">
+            <div><span class="eyebrow">INDUSTRIAL NETWORK</span><h2>Giám sát mạng công nghiệp</h2><p>ESP32 hoạt động ở chế độ SoftAP, cung cấp HTTP/WebSocket và gửi telemetry tới Mosquitto bằng MQTT.</p></div>
+            <div class="toolbar-controls"><button class="button secondary" id="resetNetworkCounters">Đặt lại bộ đếm</button></div>
+          </div>
+
+          <article class="panel network-flow-panel">
+            <div class="panel-head"><div><h3>Luồng dữ liệu hệ thống</h3><p>Kiến trúc mạng cục bộ không phụ thuộc Internet.</p></div></div>
+            <div class="network-flow">
+              <div class="flow-node online" id="flowSensor"><span class="flow-icon">≋</span><strong>MPU6050 + Encoder</strong><small>I²C / GPIO</small></div>
+              <div class="flow-link"><span></span><small>200 Hz</small></div>
+              <div class="flow-node online" id="flowEsp"><span class="flow-icon">▣</span><strong>ESP32 Sensor Node</strong><small>Edge processing</small></div>
+              <div class="flow-link"><span></span><small>Wi-Fi 2.4 GHz</small></div>
+              <div class="flow-node online" id="flowAp"><span class="flow-icon">⌁</span><strong>SoftAP + Web Server</strong><small>192.168.4.1</small></div>
+              <div class="flow-link"><span></span><small>WebSocket</small></div>
+              <div class="flow-node warning" id="flowDashboard"><span class="flow-icon">▤</span><strong>Dashboard</strong><small>Đang kết nối</small></div>
+            </div>
+          </article>
+
+          <div class="network-card-grid">
+            <article class="panel info-card"><span>SSID</span><strong id="networkSsid">MOTOR-MONITOR-ESP32</strong><small>ESP32 SoftAP</small></article>
+            <article class="panel info-card"><span>IP Gateway</span><strong id="networkIp">192.168.4.1</strong><small>HTTP port 80</small></article>
+            <article class="panel info-card"><span>Wi-Fi clients</span><strong id="networkWifiClients">--</strong><small>Tối đa 4 thiết bị</small></article>
+            <article class="panel info-card"><span>WebSocket clients</span><strong id="networkWsClients">--</strong><small>Port 81</small></article>
+            <article class="panel info-card"><span>MQTT Broker</span><strong id="networkMqttBroker">192.168.4.2:1883</strong><small>Mosquitto trên laptop</small></article>
+            <article class="panel info-card"><span>MQTT packets</span><strong id="networkMqttPackets">--</strong><small>Telemetry/status/event đã publish</small></article>
+            <article class="panel info-card"><span>Độ trễ RTT</span><strong id="networkLatency">--</strong><small>Ping qua WebSocket</small></article>
+            <article class="panel info-card"><span>Packet loss</span><strong id="networkPacketLoss">--</strong><small>Dựa trên sequence</small></article>
+            <article class="panel info-card"><span>Throughput</span><strong id="networkThroughput">--</strong><small>Ước tính dữ liệu JSON</small></article>
+            <article class="panel info-card"><span>Reconnect</span><strong id="networkReconnects">--</strong><small>Kết nối WebSocket</small></article>
+          </div>
+
+          <div class="chart-grid two-columns">
+            <article class="panel chart-panel"><div class="panel-head"><div><h3>RTT WebSocket</h3><p>Độ trễ khứ hồi gần nhất.</p></div></div><div class="chart-wrap"><canvas id="latencyChart"></canvas><div class="chart-tooltip" id="latencyTooltip"></div></div></article>
+            <article class="panel diagnostics-panel">
+              <div class="panel-head"><div><h3>Chẩn đoán giao thức</h3><p>Trạng thái các tầng đang sử dụng.</p></div></div>
+              <div class="diagnostic-row"><span>Wi-Fi SoftAP</span><strong class="status-text online">ONLINE</strong></div>
+              <div class="diagnostic-row"><span>HTTP Web Server</span><strong class="status-text online">ONLINE</strong></div>
+              <div class="diagnostic-row"><span>WebSocket realtime</span><strong class="status-text" id="diagWs">OFFLINE</strong></div>
+              <div class="diagnostic-row"><span>MQTT Broker</span><strong class="status-text" id="diagMqtt">OFFLINE</strong></div>
+              <div class="diagnostic-row"><span>Modbus TCP</span><strong class="status-text neutral">CHƯA TÍCH HỢP</strong></div>
+              <div class="diagnostic-row"><span>OPC UA</span><strong class="status-text neutral">CHƯA TÍCH HỢP</strong></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" id="page-config" data-title="Cấu hình hệ thống">
+          <div class="page-toolbar"><div><span class="eyebrow">SYSTEM SETTINGS</span><h2>Cấu hình ngưỡng và persistence</h2><p>Cấu hình được lưu trong NVS của ESP32 và giữ lại sau khi mất nguồn.</p></div></div>
+          <form id="configForm" class="config-layout">
+            <article class="panel config-section">
+              <div class="panel-head"><div><h3>Ngưỡng RPM</h3><p>Mốc vào và thoát khác nhau để tạo hysteresis.</p></div></div>
+              <div class="form-grid">
+                <label>Vào mức rung mạnh (RPM)<input id="cfgRpmStrongEnter" type="number" min="0" max="1000" step="1" required></label>
+                <label>Thoát mức rung mạnh (RPM)<input id="cfgRpmStrongExit" type="number" min="0" max="1000" step="1" required></label>
+                <label>Vào mức nguy hiểm (RPM)<input id="cfgRpmDangerEnter" type="number" min="0" max="1000" step="1" required></label>
+                <label>Thoát mức nguy hiểm (RPM)<input id="cfgRpmDangerExit" type="number" min="0" max="1000" step="1" required></label>
+                <label>Motor được xem là dừng (RPM)<input id="cfgStoppedRpm" type="number" min="0" max="100" step="1" required></label>
+              </div>
+            </article>
+            <article class="panel config-section">
+              <div class="panel-head"><div><h3>Ngưỡng RMS tổng</h3><p>Đơn vị m/s², hiệu chuẩn theo bộ gá hiện tại.</p></div></div>
+              <div class="form-grid">
+                <label>Vào mức rung mạnh<input id="cfgRmsStrongEnter" type="number" min="0" max="100" step="0.1" required></label>
+                <label>Thoát mức rung mạnh<input id="cfgRmsStrongExit" type="number" min="0" max="100" step="0.1" required></label>
+                <label>Vào mức nguy hiểm<input id="cfgRmsDangerEnter" type="number" min="0" max="100" step="0.1" required></label>
+                <label>Thoát mức nguy hiểm<input id="cfgRmsDangerExit" type="number" min="0" max="100" step="0.1" required></label>
+              </div>
+            </article>
+            <article class="panel config-section">
+              <div class="panel-head"><div><h3>Persistence</h3><p>Số cửa sổ liên tiếp trước khi xác nhận chuyển trạng thái.</p></div></div>
+              <div class="form-grid">
+                <label>Xác nhận rung mạnh<input id="cfgStrongConfirm" type="number" min="1" max="20" step="1" required></label>
+                <label>Xác nhận nguy hiểm do RMS<input id="cfgDangerConfirm" type="number" min="1" max="20" step="1" required></label>
+                <label>Xác nhận phục hồi<input id="cfgRecoveryConfirm" type="number" min="1" max="30" step="1" required></label>
+              </div>
+              <div class="callout info"><strong>Lưu ý:</strong> RPM đạt ngưỡng nguy hiểm sẽ chuyển trạng thái ngay theo yêu cầu của đề tài.</div>
+            </article>
+            <article class="panel config-section readonly-section">
+              <div class="panel-head"><div><h3>Cấu hình phần cứng</h3><p>Các giá trị này được cố định trong firmware.</p></div></div>
+              <div class="readonly-grid">
+                <div><span>Sampling rate</span><strong id="cfgSampleRate">200 Hz</strong></div>
+                <div><span>Window size</span><strong id="cfgWindowSize">200 mẫu</strong></div>
+                <div><span>MPU6050</span><strong>I²C 400 kHz</strong></div>
+                <div><span>Encoder CPR</span><strong>193,9 count/vòng</strong></div>
+              </div>
+            </article>
+            <div class="config-actions">
+              <button type="button" class="button secondary" id="reloadConfig">Tải lại</button>
+              <button type="submit" class="button">Lưu cấu hình</button>
+              <button type="button" class="button danger" id="restartEsp">Khởi động lại ESP32</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="page" id="page-about" data-title="Thông tin đề tài">
+          <div class="about-hero">
+            <span class="eyebrow">ĐỒ ÁN MÔN MẠNG MÁY TÍNH TRONG CÔNG NGHIỆP</span>
+            <h2>Hệ thống giám sát rung động motor sử dụng ESP32 và giao tiếp I²C</h2>
+            <p>ESP32 thu thập dữ liệu tại edge, tự phát Wi-Fi SoftAP, cung cấp dashboard HTTP và truyền dữ liệu realtime bằng WebSocket.</p>
+          </div>
+          <div class="about-grid">
+            <article class="panel"><h3>Phần cứng</h3><ul><li>ESP32 DevKit / WROOM-32</li><li>MPU6050 qua I²C: SDA 21, SCL 22</li><li>Encoder GA25-370: GPIO 32 và 33</li><li>Motor điều khiển bằng PWM núm xoay độc lập</li></ul></article>
+            <article class="panel"><h3>Giao thức</h3><ul><li>Wi-Fi IEEE 802.11 b/g/n, chế độ SoftAP</li><li>DHCP nội bộ từ ESP32</li><li>HTTP phục vụ giao diện web</li><li>WebSocket truyền telemetry realtime</li></ul></article>
+            <article class="panel"><h3>Xử lý tín hiệu</h3><ul><li>Lấy mẫu gia tốc 200 Hz</li><li>Cửa sổ 200 mẫu, xấp xỉ 1 giây</li><li>RMS sau khi loại thành phần trung bình</li><li>P2P theo ba trục và RPM từ encoder</li></ul></article>
+            <article class="panel"><h3>Ngưỡng đã hiệu chuẩn</h3><ul><li>An toàn: RPM &lt; 325 và RMS &lt; 2,6</li><li>Rung mạnh: vượt một trong hai ngưỡng trên</li><li>Nguy hiểm: RPM ≥ 500 hoặc RMS ≥ 11,2</li><li>Có hysteresis và persistence chống nhảy trạng thái</li></ul></article>
+          </div>
+          <article class="panel limitation-panel"><h3>Giới hạn của mô hình</h3><p>Các ngưỡng được xây dựng từ dữ liệu của motor, vật lệch tâm, vị trí cảm biến và bộ gá hiện tại. Khi thay đổi cơ khí, cảm biến hoặc vị trí lắp đặt, cần hiệu chuẩn lại. Nhãn “nguy hiểm” phục vụ mô hình thực nghiệm, không thay thế tiêu chuẩn an toàn máy công nghiệp.</p></article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><h3 id="modalTitle">Xác nhận</h3><button class="icon-button" id="modalClose" aria-label="Đóng">×</button></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions"><button class="button secondary" id="modalCancel">Hủy</button><button class="button" id="modalConfirm">Xác nhận</button></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+BƯỚC 16 - DASHBOARD LỊCH SỬ SQL (TỐI ĐA 1.000 BẢN GHI)
+
+1. Laptop kết nối Wi-Fi MOTOR-MONITOR-ESP32 và có IP 192.168.4.2.
+2. Chạy Mosquitto Broker.
+3. Chạy Node-RED; API phải mở được tại:
+   http://192.168.4.2:1880/api/telemetry/latest?limit=1000
+4. Mở thư mục ESP32_Motor_Vibration_Web bằng VS Code + PlatformIO.
+5. Build và Upload lại firmware bằng môi trường p8_full_integration.
+6. Kết nối lại Wi-Fi ESP32, mở http://192.168.4.1.
+7. Vào Lịch sử dữ liệu. Dashboard tự tải SQL; có thể bấm Đồng bộ SQL.
+8. Nếu Node-RED/laptop offline, dashboard tự chuyển sang lịch sử phiên WebSocket.
+
+Nguồn SQL không xóa dữ liệu trong database. Nút Dữ liệu phiên chỉ đổi nguồn hiển thị.

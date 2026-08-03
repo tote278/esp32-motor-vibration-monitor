@@ -1,0 +1,18 @@
+BẮT ĐẦU NHANH
+===============
+
+1. Mở thư mục ESP32_Motor_Vibration_Web bằng VS Code + PlatformIO.
+2. PlatformIO tự chọn môi trường p8_full_integration từ platformio.ini.
+3. Nhấn Build; các thư viện sẽ được cài tự động từ lib_deps.
+4. Kết nối ESP32, nhấn Upload rồi mở Monitor ở baud 115200.
+5. Kết nối Wi-Fi:
+   MOTOR-MONITOR-ESP32
+   Mật khẩu: giá trị AP_PASSWORD trong include/secrets.h
+6. Mở trình duyệt:
+   http://192.168.4.1
+
+LƯU Ý:
+- Không cần upload LittleFS; web_source được nhúng tự động trước khi build.
+- Không cần Internet hoặc router.
+- ESP32 không điều khiển motor; dashboard không thể tự dừng motor.
+- Đóng/mở Serial Monitor ở baud 115200 để xem log nếu gặp lỗi.

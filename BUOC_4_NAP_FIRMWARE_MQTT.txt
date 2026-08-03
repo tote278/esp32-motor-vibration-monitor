@@ -1,0 +1,43 @@
+BƯỚC 4 - NẠP FIRMWARE MQTT V3
+
+Điều kiện trước khi nạp:
+1. ESP32 đang bật.
+2. Laptop kết nối Wi-Fi MOTOR-MONITOR-ESP32.
+3. Laptop có IPv4 192.168.4.2.
+4. CMD Broker đang chạy:
+   mosquitto.exe -c mosquitto_lab.conf -v
+5. Đã cài VS Code và extension PlatformIO.
+
+Cách nạp:
+1. Giải nén toàn bộ ZIP.
+2. Mở thư mục ESP32_Motor_Vibration_Web chứa platformio.ini bằng VS Code.
+3. Mở PlatformIO Project Tasks > p8_full_integration.
+4. Chọn đúng cổng COM nếu PlatformIO không tự nhận.
+5. Nhấn Build.
+6. Build thành công thì nhấn Upload.
+7. Mở Monitor, baud 115200.
+
+Dòng cần thấy:
+INFO,MQTT_BROKER=192.168.4.2:1883
+INFO,MQTT_CONNECTING=192.168.4.2:1883
+INFO,MQTT_CONNECTED
+
+Kiểm tra dữ liệu MQTT:
+Mở CMD mới và chạy:
+
+cd /d "C:\Program Files\mosquitto"
+mosquitto_sub.exe -h 192.168.4.2 -p 1883 -t "factory/lab/ESP32-MOTOR-01/#" -v
+
+Kết quả đúng:
+- Có status online.
+- Mỗi khoảng 1 giây có telemetry JSON.
+- Khi trạng thái motor đổi, có event JSON.
+
+Dashboard vẫn mở tại:
+http://192.168.4.1
+
+Nếu MQTT chưa kết nối:
+- Không đóng CMD Broker.
+- Kiểm tra laptop vẫn có IP 192.168.4.2.
+- Kiểm tra firewall đã cho phép TCP 1883.
+- Xem mã WARN,MQTT_CONNECT_FAILED,state=... trong Serial Monitor.
